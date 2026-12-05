@@ -7,30 +7,34 @@ import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import BackgroundAnimation from './components/layout/BackgroundAnimation';
 
+// Cada módulo se descarga aparte (lazy); al iniciar sesión se precargan en segundo plano para que abrirlos sea inmediato.
+const PRECARGAS = [];
+const precargable = (cargar) => { PRECARGAS.push(cargar); return cargar; };
+
 // Módulos PRIORITARIOS
 import DashboardView from './components/dashboard/DashboardView';
-const AccionCorrectivaViewExternal = lazy(() => import('./components/AccionCorrectivaView'));
-const PlanMejoraViewExternal = lazy(() => import('./components/PlanMejoraView'));
-const IndicadoresView = lazy(() => import('./components/indicadores'));
-const GestorAprobacionesView = lazy(() => import('./components/aprobaciones'));
-const SettingsView = lazy(() => import('./components/settings'));
-const BuzonView = lazy(() => import('./components/buzon/BuzonView'));
+const AccionCorrectivaViewExternal = lazy(precargable(() => import('./components/AccionCorrectivaView')));
+const PlanMejoraViewExternal = lazy(precargable(() => import('./components/PlanMejoraView')));
+const IndicadoresView = lazy(precargable(() => import('./components/indicadores')));
+const GestorAprobacionesView = lazy(precargable(() => import('./components/aprobaciones')));
+const SettingsView = lazy(precargable(() => import('./components/settings')));
+const BuzonView = lazy(precargable(() => import('./components/buzon/BuzonView')));
 
 // Módulos secundarios (para escalar)
-const RiesgosView = lazy(() => import('./components/riesgos'));
-const DocumentosView = lazy(() => import('./components/documentos'));
-const AuditoriasView = lazy(() => import('./components/auditorias'));
-const BitacoraView = lazy(() => import('./components/bitacora'));
-const AgenteISOView = lazy(() => import('./components/iso/AgenteISOView'));
-const ManualCalidadView = lazy(() => import('./components/manual/ManualCalidadView'));
-const RevisionDireccionView = lazy(() => import('./components/revision/RevisionDireccionView'));
+const RiesgosView = lazy(precargable(() => import('./components/riesgos')));
+const DocumentosView = lazy(precargable(() => import('./components/documentos')));
+const AuditoriasView = lazy(precargable(() => import('./components/auditorias')));
+const BitacoraView = lazy(precargable(() => import('./components/bitacora')));
+const AgenteISOView = lazy(precargable(() => import('./components/iso/AgenteISOView')));
+const ManualCalidadView = lazy(precargable(() => import('./components/manual/ManualCalidadView')));
+const RevisionDireccionView = lazy(precargable(() => import('./components/revision/RevisionDireccionView')));
 import ModalInactividad from './components/common/ModalInactividad';
 import LoginView from './components/common/LoginView';
 import BannerObligacionesCaptura from './components/common/BannerObligacionesCaptura';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import MobileBottomNav from './components/layout/MobileBottomNav';
 import MobileExecutiveBar from './components/layout/MobileExecutiveBar';
-const MobilePortalView = lazy(() => import('./components/mobile/MobilePortalView'));
+const MobilePortalView = lazy(precargable(() => import('./components/mobile/MobilePortalView')));
 import { useIsMobile } from './hooks';
 
 
@@ -97,6 +101,12 @@ function App() {
 
   // Accesibilidad de cada usuario (tamaño de letra, tablas marcadas), guardada en este navegador.
   useEffect(() => { aplicarPreferencias(leerPreferencias(usuarioLogueado?.email)); }, [usuarioLogueado?.email]);
+  useEffect(() => {
+    if (!usuarioLogueado) return undefined;
+    const enReposo = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
+    const id = enReposo(() => PRECARGAS.forEach((cargar) => cargar().catch(() => {}))); // si falla, se carga al abrir el módulo
+    return () => (window.cancelIdleCallback || clearTimeout)(id);
+  }, [usuarioLogueado]);
 
   // Si la sesión no está activa (por logout o inactividad de 1 hora), mostrar pantalla de login
   if (!sesionActiva || !usuarioLogueado || usuarioLogueado.debe_cambiar_password) {

@@ -2,6 +2,11 @@
 
 > Timeline append-only. Entradas nuevas **arriba**, nunca se borra ni reordena el historial.
 
+## 2026-12-04 — Módulos abren más rápido
+- Causa: el servidor (0.1 s) no era el problema; cada módulo descargaba su código sin comprimir, sin caché y solo al hacer clic.
+- `backend/main.py`: compresión gzip (≈70 % menos) y `/assets` (nombres con hash) en caché un año (`immutable`).
+- `App.jsx`: al iniciar sesión, los 14 módulos se precargan en segundo plano (`requestIdleCallback`); si la precarga falla, el módulo se carga al abrirlo como antes.
+
 ## 2026-11-26 — Lista de acciones correctivas se adapta a la pantalla
 - Tabla con anchos fijos (`table-fixed`): "No conformidad" toma el espacio restante (hasta 3 renglones); "Origen" del ancho de "Estado" y en letra menor; botón "Ver" solo con ícono. Ya no hay desplazamiento horizontal que esconda columnas.
 - Con pantalla angosta o zoom (menos de 1280 px) la lista pasa a tarjetas (2 columnas en tableta) en lugar de cortar columnas; las tarjetas traen fecha de cierre y TODAS las opciones de la tabla (ver, cambiar fecha, correo, eliminar), para que nada quede escondido.

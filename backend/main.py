@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from sqlmodel import Session, select, func
 
@@ -69,8 +70,19 @@ async def cabeceras_seguridad(request, call_next):
 
 # Serve static frontend in production
 if os.getenv("ENVIRONMENT") == "production":
-    app.mount("/assets", StaticFiles(directory="frontend/dist/assets"), name="assets")
+    class ArchivosConHuella(StaticFiles):
+        """Los archivos de /assets llevan el hash en el nombre: si cambian, cambia el nombre. Se guardan un año sin preguntar."""
+
+        def file_response(self, *args, **kwargs):
+            r = super().file_response(*args, **kwargs)
+            r.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            return r
+
+    app.mount("/assets", ArchivosConHuella(directory="frontend/dist/assets"), name="assets")
     app.mount("/icons", StaticFiles(directory="frontend/dist/icons"), name="icons")
+
+# Comprime JS/CSS/JSON (≈70 % menos que descargar)
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 # CORS
 raw_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5180,http://127.0.0.1:5180,http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000")
