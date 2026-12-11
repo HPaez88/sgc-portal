@@ -17,7 +17,7 @@
 - [ ] Sin carpeta: AVM-07 y AC#19/2026
 - [x] AC#18/2026 cerrada efectiva (dictamen de Mariana Pérez)
 - [x] Bitácora: cambios de estado de AC/PM automáticos + buscador en todos los campos; fechas de seguimiento con quién
-- [ ] Avisos por correo: interruptor por tema (Super Admin y Gladys)
+- [x] Avisos por correo: interruptor por tema (Super Admin y Gladys)
 - [ ] Indicadores: subir evidencia PDF/PowerPoint comprimida junto al resultado
 - [x] Velocidad: gzip + caché de /assets + precarga de módulos
 - [x] Listas de AC y PM adaptables a pantalla/zoom (anchos fijos, tarjetas < 1280 px con todas las opciones)

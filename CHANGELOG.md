@@ -2,6 +2,10 @@
 
 > Timeline append-only. Entradas nuevas **arriba**, nunca se borra ni reordena el historial.
 
+## 2026-12-11 — Interruptor por tema en Avisos por correo
+- Configuración → Avisos por correo, sección 1 "Temas que se envían": interruptor por tema (acciones correctivas, planes de mejora, auditor asignado, indicadores, proyecto anual, matriz). Solo Super Admin y la cuenta autorizada.
+- Servidor: `avisos_calendario.normalizar` agrega `apagados`; la tarea diaria no envía ni resume los temas apagados (prueba). El interruptor anterior de la matriz queda unificado.
+
 ## 2026-12-11 — Bitácora completa de cambios de estado y fechas de seguimiento
 - Causa: la solicitud de cierre, la asignación de auditor y los dictámenes cambiaban el estado de la AC/PM sin anotarlo en la bitácora (sí quedaba en el registro del servidor). Ahora todo cambio de estado de AC y PM se registra solo, con quién y el auditor asignado (`constants/movimientos.js`, prueba).
 - Se guarda `auditor_asignado_por`; `recuperar_asignacion_auditor.py` lo recupera del registro del servidor para las ya asignadas y agrega el movimiento a la bitácora con su fecha real.

@@ -202,6 +202,8 @@ def calcular(s: Session, hoy: date, modo: str) -> tuple[list, list]:
         pendientes.append({"tipo": "MATRIZ", "registro": x["unidad"], "registro_id": "", "etapa": x["etapa"], "referencia": x["periodo"],
                            "para": _contactos(x["unidad"], areas, direcciones), "cc": cc_incumplimiento if x["etapa"] == "AVISO_INCUMPLIMIENTO" else [],
                            "mensaje": _mensaje_matriz(x), "unidad": x["unidad"], "asunto": f"Matriz de riesgos y oportunidades {x['periodo']}"})
+    # Temas apagados en Configuración → Avisos por correo: no se envían ni cuentan en el resumen.
+    pendientes = [p for p in pendientes if p["tipo"] not in params["apagados"]]
     return pendientes, motor.admins_con_tema(admins, prefs, "resumen")
 
 

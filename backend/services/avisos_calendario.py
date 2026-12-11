@@ -25,6 +25,8 @@ BASE = {
     "feriados": [],
 }
 MAX_DIAS_ANTES = 90
+# Temas de envío que el Super Admin / cuenta autorizada pueden apagar uno por uno (pedido de @human 2026-12-11).
+TEMAS = ("AC", "PM", "AUDITOR", "INDICADORES", "RENOVACION", "MATRIZ")
 DIAS_INDICADORES = ("AVISO", "RECORDATORIO", "ULTIMO_RECORDATORIO", "AVISO_INCUMPLIMIENTO", "OFICIO_EXHORTO")
 
 # Compatibilidad con quien lea las constantes de antes.
@@ -64,7 +66,11 @@ def normalizar(guardado) -> dict:
             feriados.add(date.fromisoformat(str(f)[:10]))
         except ValueError:
             continue
-    return {"registros": reg, "indicadores": ind, "matrices": matrices, "feriados": frozenset(feriados)}
+    apagados = {t for t in (g.get("apagados") or []) if t in TEMAS}
+    if not matrices["activo"]:  # interruptor anterior de la matriz
+        apagados.add("MATRIZ")
+    matrices["activo"] = "MATRIZ" not in apagados
+    return {"registros": reg, "indicadores": ind, "matrices": matrices, "feriados": frozenset(feriados), "apagados": frozenset(apagados)}
 
 
 def _p(p: Optional[dict]) -> dict:

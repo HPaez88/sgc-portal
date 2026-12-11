@@ -91,3 +91,11 @@ def test_matriz_se_captura_en_enero_y_febrero():
     assert dict(cal.etapas_matriz(2028, p))["VENCE_HOY"] == date(2028, 2, 29)   # bisiesto
     # apagado desde Configuración: sin avisos
     assert cal.etapas_matriz(2027, cal.normalizar({"matrices": {"activo": False}})) == []
+
+
+def test_temas_apagados_se_normalizan_y_el_interruptor_de_matriz_cuenta():
+    p = cal.normalizar({"apagados": ["AC", "INDICADORES", "NO_EXISTE"]})
+    assert p["apagados"] == frozenset({"AC", "INDICADORES"}) and p["matrices"]["activo"] is True
+    assert "MATRIZ" in cal.normalizar({"matrices": {"activo": False}})["apagados"]
+    assert cal.normalizar({"apagados": ["MATRIZ"]})["matrices"]["activo"] is False
+    assert cal.normalizar({})["apagados"] == frozenset()
