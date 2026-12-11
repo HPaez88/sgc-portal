@@ -37,7 +37,7 @@ function Interruptor({ activo, onCambiar, etiqueta }) {
   return (
     <button type="button" role="switch" aria-checked={activo} aria-label={etiqueta} onClick={() => onCambiar(!activo)}
       className={`shrink-0 inline-flex items-center gap-2 rounded-full pl-1 pr-3 py-1 text-xs font-bold border-2 transition-colors ${
-        activo ? 'bg-emerald-50 border-emerald-500 text-emerald-800' : 'bg-slate-100 border-slate-400 text-slate-600'}`}>
+        activo ? 'bg-emerald-50 border-emerald-500 text-emerald-800' : 'bg-white border-slate-400 text-slate-800'}`}>
       <span className={`w-9 h-5 rounded-full relative transition-colors ${activo ? 'bg-emerald-600' : 'bg-slate-400'}`}>
         <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${activo ? 'left-[18px]' : 'left-0.5'}`} />
       </span>
