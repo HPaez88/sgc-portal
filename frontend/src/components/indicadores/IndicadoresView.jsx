@@ -69,6 +69,7 @@ import { aplicarProyectos, catalogoBase, fichasConProyecto, tocaReportar } from 
 import { esCerrado, esAdminSGC, getVencimiento, getFechaCompromiso, formatearFecha } from '../../constants/workflow';
 
 import { CLAVE_RC, esRCAbierto, rcDelPeriodo } from '../../constants/reportesCorreccion';
+import EvidenciaIndicador from './EvidenciaIndicador';
 
 
 
@@ -125,6 +126,7 @@ export default function IndicadoresView({
   const [indicadorEnEdicion, setIndicadorEnEdicion] = useState(null);
   const [valorInput, setValorInput] = useState('');
   const [observacionInput, setObservacionInput] = useState('');
+  const [evidenciaInput, setEvidenciaInput] = useState(null);
   const [accionInput, setAccionInput] = useState('NA');
 
   // Estados de Gobernanza (Segunda Confirmación Normal & Modificación Administrador)
@@ -214,6 +216,7 @@ export default function IndicadoresView({
       capturadoPor: metaExtra.capturadoPor || resultados[key]?.capturadoPor || usuarioLogueado?.nombre || 'Usuario SGC',
       fechaCaptura: metaExtra.fechaCaptura || resultados[key]?.fechaCaptura || new Date().toISOString(),
       bloqueado: metaExtra.bloqueado !== undefined ? metaExtra.bloqueado : true,
+      ...(metaExtra.evidencia !== undefined ? { evidencia: metaExtra.evidencia } : {}),
       ...(metaExtra.modificadoPor ? {
         modificadoPor: metaExtra.modificadoPor,
         fechaModificacion: metaExtra.fechaModificacion,
@@ -295,7 +298,9 @@ export default function IndicadoresView({
         valor: dataGuardada.valor,
         capturadoPor: dataGuardada.capturadoPor || 'Usuario Operativo',
         fechaCaptura: dataGuardada.fechaCaptura,
-        observacion: dataGuardada.observacion
+        observacion: dataGuardada.observacion,
+        evidencia: dataGuardada.evidencia || null,
+        clave: key
       });
       setModalBloqueadoNormal(true);
       return;
@@ -308,7 +313,22 @@ export default function IndicadoresView({
     setValorInput(yaCapturado ? String(dataGuardada.valor) : '');
     setObservacionInput(dataGuardada?.observacion || '');
     setAccionInput(dataGuardada?.accion || '');
+    setEvidenciaInput(dataGuardada?.evidencia || null);
     setConfirmacionCheckbox(false);
+  };
+
+  // Evidencia agregada después de capturar (el resultado ya está cerrado para el área): solo se agrega, no se cambia el valor.
+  const agregarEvidencia = (clave, evidencia) => {
+    setIndicadoresData?.(prev => ({
+      ...prev,
+      resultados: { ...(prev?.resultados || {}), [clave]: { ...((prev?.resultados || {})[clave] || {}), evidencia } },
+      updatedAt: new Date().toISOString()
+    }));
+    setDatosBloqueo(d => (d ? { ...d, evidencia } : d));
+    registrarMovimiento?.({
+      modulo: 'INDICADORES', accion: 'EVIDENCIA_RESULTADO',
+      descripcion: `Evidencia agregada al resultado ${clave}: ${evidencia?.nombre || ''}`, folio: `IND#${clave.split('-')[0]}`
+    });
   };
 
   // Semáforo dinámico en tiempo real para el modal de captura
@@ -384,6 +404,7 @@ export default function IndicadoresView({
       accionFinal,
       {
         ...metaExtra,
+        evidencia: evidenciaInput,
         ...(folioACGenerado ? { folioAC: folioACGenerado } : {})
       }
     );
@@ -1536,7 +1557,8 @@ export default function IndicadoresView({
               <label htmlFor="valor-real-indicador" className="block text-sm font-bold text-slate-800">
                 Valor real obtenido ({indicadorEnEdicion.unidad || 'Unidades'}) <span className="text-rose-600">*</span>
               </label>
-              <div className="relative sm:max-w-md">
+              <div className="flex flex-col lg:flex-row lg:items-start gap-3">
+              <div className="relative sm:max-w-md lg:flex-1">
                 <input
                   id="valor-real-indicador"
                   type="number"
@@ -1552,6 +1574,11 @@ export default function IndicadoresView({
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-xs font-extrabold text-slate-600 bg-slate-100 px-2 py-1 rounded-md border border-slate-200">
                   {indicadorEnEdicion.unidad}
                 </span>
+              </div>
+              <div className="lg:flex-1 min-w-0">
+                <EvidenciaIndicador evidencia={evidenciaInput} onCambio={setEvidenciaInput}
+                  referencia={`${indicadorEnEdicion.id}-${mesParaCaptura || mesActivo}-${ejercicio}`} />
+              </div>
               </div>
             </Seccion>
 
@@ -1749,6 +1776,12 @@ export default function IndicadoresView({
                   </div>
                 </div>
               )}
+            </div>
+
+            <div className="space-y-1">
+              <span className="text-xs font-bold text-slate-700">Evidencia</span>
+              <EvidenciaIndicador evidencia={datosBloqueo.evidencia} referencia={datosBloqueo.clave}
+                soloLectura={!!datosBloqueo.evidencia?.archivo_id} onCambio={(ev) => ev && agregarEvidencia(datosBloqueo.clave, ev)} />
             </div>
 
             <div className="p-3 bg-sky-50 border border-sky-200 rounded-xl text-sky-900 text-[11px] leading-relaxed">

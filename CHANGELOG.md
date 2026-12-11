@@ -2,6 +2,11 @@
 
 > Timeline append-only. Entradas nuevas **arriba**, nunca se borra ni reordena el historial.
 
+## 2026-12-11 — Evidencia en los resultados de indicadores
+- Captura del resultado mensual: botón "Subir evidencia" a un lado del valor (`EvidenciaIndicador.jsx`). Acepta PDF, PowerPoint, Excel o foto (máx. 60 MB); se guarda en el resultado como `evidencia {archivo_id, nombre, kb}`.
+- Si el resultado ya está cerrado para el área, puede agregar la evidencia que falte (no cambiarla); queda en la bitácora.
+- Servidor (`archivos_service.convertir_a_pdf`): PowerPoint, Excel y Word antiguo se convierten a PDF con LibreOffice (perfil temporal por conversión, fuera del hilo principal) y pasan por el mismo antivirus, saneo y compresión. Imagen del contenedor con `libreoffice-impress-nogui`.
+
 ## 2026-12-11 — Interruptor por tema en Avisos por correo
 - Configuración → Avisos por correo, sección 1 "Temas que se envían": interruptor por tema (acciones correctivas, planes de mejora, auditor asignado, indicadores, proyecto anual, matriz). Solo Super Admin y la cuenta autorizada.
 - Servidor: `avisos_calendario.normalizar` agrega `apagados`; la tarea diaria no envía ni resume los temas apagados (prueba). El interruptor anterior de la matriz queda unificado.

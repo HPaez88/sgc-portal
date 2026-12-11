@@ -2,6 +2,7 @@
 archivos.py — Subida, consulta y borrado de archivos (evidencias, anexos) en Backblaze B2.
 Los metadatos viven en Postgres (tabla archivos); el binario, en el bucket privado.
 """
+import asyncio
 from datetime import datetime
 from typing import Optional
 
@@ -18,7 +19,7 @@ from backend.tenant import get_organismo_id
 
 router = APIRouter(prefix="/api/v1/archivos", tags=["Archivos"])
 
-MAX_LECTURA = max(svc.MAX_BYTES_IMAGEN, svc.MAX_BYTES_PDF) + 1
+MAX_LECTURA = max(svc.MAX_BYTES_IMAGEN, svc.MAX_BYTES_PDF, svc.MAX_BYTES_OFICINA) + 1
 
 
 @router.post("", response_model=Archivo, status_code=201)
@@ -39,7 +40,14 @@ async def subir_archivo(
     tamano_original = len(contenido)
 
     svc.escanear_antivirus(contenido)                       # 1. malware sobre el original
-    saneado = svc.validar_y_sanear(archivo.filename or "archivo", contenido)  # 2. tipo real + limpieza
+    nombre = archivo.filename or "archivo"
+    if svc.requiere_pdf(nombre):                            # PowerPoint/Excel/Word antiguo → PDF (sin bloquear el servidor)
+        contenido = await asyncio.to_thread(svc.convertir_a_pdf, nombre, contenido)
+        saneado = svc.validar_y_sanear(f"{nombre.rsplit('.', 1)[0]}.pdf", contenido, max_pdf=svc.MAX_BYTES_OFICINA)
+    else:
+        if len(contenido) > max(svc.MAX_BYTES_IMAGEN, svc.MAX_BYTES_PDF):
+            raise HTTPException(status_code=413, detail="El archivo excede el tamaño máximo permitido.")
+        saneado = svc.validar_y_sanear(nombre, contenido)  # 2. tipo real + limpieza
 
     # Deduplicación por contenido dentro del organismo
     existente = session.exec(

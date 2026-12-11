@@ -25,6 +25,9 @@ log = logging.getLogger("sgc.archivos")
 MAX_BYTES_IMAGEN = 15 * 1024 * 1024
 MAX_BYTES_PDF = 25 * 1024 * 1024
 MAX_BYTES_DOCX = 10 * 1024 * 1024
+# Presentaciones, hojas de cálculo y Word antiguo: se convierten a PDF en el servidor (LibreOffice) y se comprimen.
+MAX_BYTES_OFICINA = 60 * 1024 * 1024
+EXT_A_PDF = {"pptx", "ppt", "pps", "ppsx", "odp", "xlsx", "xls", "ods", "doc", "odt", "rtf"}
 # Tope de lo que puede ocupar un .docx ya descomprimido (bomba zip; auditoría 2026-11-18). Un Word normal con fotos
 # ronda pocos MB; calibrar si se rechazan documentos reales.
 MAX_DOCX_DESCOMPRIMIDO = 50 * 1024 * 1024
@@ -187,16 +190,44 @@ def _sanear_docx(contenido: bytes) -> bytes:
     return salida.getvalue()
 
 
-def validar_y_sanear(nombre: str, contenido: bytes) -> ArchivoSaneado:
+def requiere_pdf(nombre: str) -> bool:
+    return (nombre or "").rsplit(".", 1)[-1].lower() in EXT_A_PDF
+
+
+def convertir_a_pdf(nombre: str, contenido: bytes) -> bytes:
+    """PowerPoint/Excel/Word antiguo → PDF con LibreOffice, en un perfil temporal propio (permite conversiones simultáneas)."""
+    import subprocess
+    import tempfile
+    from pathlib import Path
+
+    if len(contenido) > MAX_BYTES_OFICINA:
+        raise HTTPException(status_code=413, detail="El archivo excede 60 MB.")
+    ext = nombre.rsplit(".", 1)[-1].lower()
+    with tempfile.TemporaryDirectory() as tmp:
+        origen = Path(tmp) / f"documento.{ext}"
+        origen.write_bytes(contenido)
+        try:
+            subprocess.run(["soffice", f"-env:UserInstallation=file://{tmp}/perfil", "--headless", "--convert-to", "pdf",
+                            "--outdir", tmp, str(origen)], capture_output=True, timeout=240, check=False)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            log.error("Conversión a PDF falló (%s): %s", ext, e)
+            raise HTTPException(status_code=422, detail="No se pudo convertir el archivo a PDF. Guárdalo como PDF y súbelo de nuevo.") from e
+        pdf = Path(tmp) / "documento.pdf"
+        if not pdf.exists():
+            raise HTTPException(status_code=422, detail="No se pudo convertir el archivo a PDF. Guárdalo como PDF y súbelo de nuevo.")
+        return pdf.read_bytes()
+
+
+def validar_y_sanear(nombre: str, contenido: bytes, max_pdf: int = MAX_BYTES_PDF) -> ArchivoSaneado:
     """Valida tipo y tamaño por contenido real (no por extensión) y devuelve el archivo saneado y comprimido."""
     if not contenido:
         raise HTTPException(status_code=422, detail="Archivo vacío.")
     mime = detectar_mime(contenido)
     if mime is None:
-        raise HTTPException(status_code=422, detail="Solo se admiten imágenes JPG, PNG o WEBP, documentos PDF y Word (.docx).")
+        raise HTTPException(status_code=422, detail="Solo se admiten imágenes JPG, PNG o WEBP, PDF, Word, PowerPoint o Excel.")
     if mime == "application/pdf":
-        if len(contenido) > MAX_BYTES_PDF:
-            raise HTTPException(status_code=413, detail="El PDF excede 25 MB.")
+        if len(contenido) > max_pdf:
+            raise HTTPException(status_code=413, detail=f"El PDF excede {max_pdf // (1024 * 1024)} MB.")
         limpio = _sanear_pdf(contenido)
         tipo, ext, mime_final = "pdf", "pdf", "application/pdf"
     elif mime == "application/zip":

@@ -160,3 +160,8 @@ def test_pdf_con_destino_de_apertura_pasa_sin_el():
     pdf.save(buf)
     limpio = svc.validar_y_sanear("exportado.pdf", buf.getvalue())
     assert "/OpenAction" not in pikepdf.open(io.BytesIO(limpio.contenido)).Root
+
+
+def test_presentaciones_y_hojas_se_convierten_a_pdf_y_word_moderno_no():
+    assert svc.requiere_pdf("informe.PPTX") and svc.requiere_pdf("datos.xlsx") and svc.requiere_pdf("viejo.doc")
+    assert not svc.requiere_pdf("acta.docx") and not svc.requiere_pdf("foto.jpg") and not svc.requiere_pdf("sin_extension")
