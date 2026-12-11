@@ -261,11 +261,12 @@ describe('replanteo de fecha final', () => {
     const lleno = aplicarReplanteoFinal(ac30, { nuevaFecha: '2026-12-04', motivo: 'motivo suficiente', por: 'H' });
     expect(validarReplanteoFinal(lleno, '2026-12-11', 'motivo suficiente', hoy)).toMatch(/2 replanteos/);
   });
+  // ponytail: fecha lejana para que la prueba no caduque con el calendario real
   it('aplica sin mutar y deja la fecha nueva como fecha final', () => {
-    const nuevo = aplicarReplanteoFinal(ac30, { nuevaFecha: '2026-12-04', motivo: 'motivo suficiente', por: 'H', ahora: 'x' });
+    const nuevo = aplicarReplanteoFinal(ac30, { nuevaFecha: '2099-12-04', motivo: 'motivo suficiente', por: 'H', ahora: 'x' });
     expect(ac30.fecha_limite).toBe('2026-10-30');
     expect(getFechaCompromiso(nuevo).getDate()).toBe(4);
-    expect(nuevo.historial_replanteos_final[0]).toMatchObject({ numero: 2, fecha_anterior: '2026-10-30', fecha: '2026-12-04' });
+    expect(nuevo.historial_replanteos_final[0]).toMatchObject({ numero: 2, fecha_anterior: '2026-10-30', fecha: '2099-12-04' });
     expect(getVencimiento(nuevo).nivel).not.toBe('vencido');
   });
 });

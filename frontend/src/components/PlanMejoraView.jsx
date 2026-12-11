@@ -1,3 +1,4 @@
+import { movimientoCambioEstado } from '../constants/movimientos';
 import React, { useState, useEffect } from 'react';
 import { isSupabaseConfigured, supabase } from '../supabase';
 import { useSGC } from '../SGCContext';
@@ -170,6 +171,10 @@ export default function PlanMejoraView({ planesMejora, setPlanesMejora, usuarios
       actividades: overrideData?.actividades ?? JSON.stringify(actividades),
       ...extra,
     };
+
+    // Todo cambio de estado (solicitud de cierre, auditor asignado, dictamen...) queda en la bitácora con quién lo hizo.
+    const cambioEstado = movimientoCambioEstado(form, nuevo, 'PLANES_MEJORA');
+    if (cambioEstado) registrarMovimiento?.(cambioEstado);
 
     // Guardado seguro: parte de la versión más reciente de la lista; un cambio de flujo solo aplica sus campos.
     setPlanesMejora((prev) => {
@@ -390,7 +395,8 @@ export default function PlanMejoraView({ planesMejora, setPlanesMejora, usuarios
       estado: 'REVISION_AUDITOR',
       auditor_cierre: nombreAuditor,
       auditor_email: emailAuditor,
-      fecha_asignacion_auditor: new Date().toISOString()
+      fecha_asignacion_auditor: new Date().toISOString(),
+      auditor_asignado_por: usuarioLogueado?.nombre || 'Usuario'
     };
     setForm(f => ({ ...f, ...cambios }));
     guardarBorrador(cambios);

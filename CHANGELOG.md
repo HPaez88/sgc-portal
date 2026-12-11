@@ -2,6 +2,13 @@
 
 > Timeline append-only. Entradas nuevas **arriba**, nunca se borra ni reordena el historial.
 
+## 2026-12-11 — Bitácora completa de cambios de estado y fechas de seguimiento
+- Causa: la solicitud de cierre, la asignación de auditor y los dictámenes cambiaban el estado de la AC/PM sin anotarlo en la bitácora (sí quedaba en el registro del servidor). Ahora todo cambio de estado de AC y PM se registra solo, con quién y el auditor asignado (`constants/movimientos.js`, prueba).
+- Se guarda `auditor_asignado_por`; `recuperar_asignacion_auditor.py` lo recupera del registro del servidor para las ya asignadas y agrega el movimiento a la bitácora con su fecha real.
+- Buscador de la bitácora: busca en todos los campos (folio, número, área, usuario, módulo), sin acentos y por palabras.
+- "Seguimiento y fechas" (AC y PM): Apertura (quién aprobó) → Solicitud de cierre (quién) → Revisión del auditor (auditor y quién lo asignó) → Cierre (resultado). Sin "Creación" ni "Envío al SGC".
+- Prueba de replanteo con fecha fija que caducó con el calendario: ahora usa una fecha lejana.
+
 ## 2026-12-04 — Módulos abren más rápido
 - Causa: el servidor (0.1 s) no era el problema; cada módulo descargaba su código sin comprimir, sin caché y solo al hacer clic.
 - `backend/main.py`: compresión gzip (≈70 % menos) y `/assets` (nombres con hash) en caché un año (`immutable`).

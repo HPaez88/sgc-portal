@@ -932,34 +932,20 @@ export default function AccionesDetalle({
           <span className="text-xl">📅</span> Seguimiento y Fechas
         </h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="text-center p-3 bg-slate-50 rounded-lg border border-slate-200">
-            <p className="text-xs font-bold text-slate-500 mb-1">CREACIÓN</p>
-            <p className="font-mono text-sm font-medium text-slate-800">
-              {form.fecha_creacion_borrador ? formatearFecha(form.fecha_creacion_borrador) : '-'}
-            </p>
-          </div>
-          <div className="text-center p-3 bg-slate-50 rounded-lg border border-slate-200">
-            <p className="text-xs font-bold text-slate-500 mb-1">ENVÍO A SGC</p>
-            <p className="font-mono text-sm font-medium text-slate-800">
-              {form.fecha_envio_sgc ? formatearFecha(form.fecha_envio_sgc) : '-'}
-            </p>
-          </div>
-          <div className="text-center p-3 bg-slate-50 rounded-lg border border-slate-200">
-            <p className="text-xs font-bold text-slate-500 mb-1">APERTURA</p>
-            <p className="font-mono text-sm font-medium text-slate-800">
-              {form.fecha_apertura ? formatearFecha(form.fecha_apertura) : '-'}
-            </p>
-          </div>
-          <div className="text-center p-3 bg-slate-50 rounded-lg border border-slate-200">
-            <p className="text-xs font-bold text-slate-500 mb-1">CIERRE</p>
-            <p className="font-mono text-sm font-medium text-slate-800">
-              {form.fecha_cierre ? formatearFecha(form.fecha_cierre) : '-'}
-            </p>
-          </div>
+          {[
+            { t: 'APERTURA', f: form.fecha_apertura || form.fecha_envio_sgc, q: form.aprobado_por_sgc && `Aprobó: ${form.aprobado_por_sgc}` },
+            { t: 'SOLICITUD DE CIERRE', f: form.fecha_solicitud_cierre, q: form.solicitante_cierre && `Solicitó: ${form.solicitante_cierre}` },
+            { t: 'REVISIÓN DEL AUDITOR', f: form.fecha_asignacion_auditor,
+              q: form.auditor_cierre && `Auditor: ${form.auditor_cierre}${form.auditor_asignado_por ? ` · asignó: ${form.auditor_asignado_por}` : ''}` },
+            { t: 'CIERRE', f: form.fecha_cierre, q: form.resultado_cierre && (form.resultado_cierre === 'EFECTIVA' ? 'Efectiva' : 'No efectiva') },
+          ].map(({ t, f, q }) => (
+            <div key={t} className="text-center p-3 bg-slate-50 rounded-lg border border-slate-200">
+              <p className="text-xs font-bold text-slate-500 mb-1">{t}</p>
+              <p className="font-mono text-sm font-medium text-slate-800">{f ? formatearFecha(f) : '-'}</p>
+              {q && <p className="text-[11px] text-slate-600 mt-1 leading-snug">{q}</p>}
+            </div>
+          ))}
         </div>
-        {form.aprobado_por_sgc && (
-          <p className="text-xs text-slate-500 mt-3">Aprobado por: <strong>{form.aprobado_por_sgc}</strong></p>
-        )}
       </div>
 
       {/* ═══════════════ BOTONES DE ACCIÓN ═══════════════ */}

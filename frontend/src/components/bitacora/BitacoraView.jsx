@@ -1,3 +1,4 @@
+import { movimientoCoincide } from '../../constants/movimientos';
 import React, { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { 
@@ -151,17 +152,7 @@ export default function BitacoraView() {
       }
 
       // Búsqueda por texto libre
-      if (busqueda.trim()) {
-        const query = busqueda.toLowerCase();
-        const enDesc = (item.descripcion || '').toLowerCase().includes(query);
-        const enFolio = (item.folio || '').toLowerCase().includes(query);
-        const enDetalle = (item.detalles || '').toLowerCase().includes(query);
-        const enUsuario = (item.usuario_nombre || '').toLowerCase().includes(query);
-        const enArea = (item.usuario_area || '').toLowerCase().includes(query);
-        if (!enDesc && !enFolio && !enDetalle && !enUsuario && !enArea) {
-          return false;
-        }
-      }
+      if (!movimientoCoincide(item, busqueda)) return false;
 
       return true;
     });

@@ -1,3 +1,4 @@
+import { movimientoCambioEstado } from '../constants/movimientos';
 import React, { useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../supabase';
 import { useSGC } from '../SGCContext';
@@ -131,6 +132,10 @@ export default function AccionCorrectivaView({ accionesCorrectivas, setAccionesC
       actividades_json: overrideData?.actividades_json ?? JSON.stringify(actividades),
       ...extra,
     };
+
+    // Todo cambio de estado (solicitud de cierre, auditor asignado, dictamen...) queda en la bitácora con quién lo hizo.
+    const cambioEstado = movimientoCambioEstado(form, nuevo, 'ACCIONES_CORRECTIVAS');
+    if (cambioEstado) registrarMovimiento?.(cambioEstado);
 
     // Guardado seguro: se parte de la versión más reciente de la lista (puede traer cambios de otros usuarios o del SGC).
     // Un cambio de flujo (override) solo aplica sus campos; el guardado del formulario aplica lo capturado en pantalla.
@@ -370,7 +375,8 @@ export default function AccionCorrectivaView({ accionesCorrectivas, setAccionesC
       estado: 'REVISION_AUDITOR',
       auditor_cierre: nombreAuditor,
       auditor_email: emailAuditor,
-      fecha_asignacion_auditor: new Date().toISOString()
+      fecha_asignacion_auditor: new Date().toISOString(),
+      auditor_asignado_por: usuarioLogueado?.nombre || 'Usuario'
     };
     setForm(f => ({ ...f, ...cambios }));
     guardarBorrador(cambios);
