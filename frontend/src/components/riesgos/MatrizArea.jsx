@@ -1,5 +1,5 @@
 // Matriz anual de riesgos y oportunidades de una unidad (OOMRSC-37): captura, envío al SGC y observaciones.
-// La matriz solo enlista (tabla por tipo); cada registro se captura o consulta en una ventana emergente.
+// La matriz solo enlista (una tabla, filtro por tipo); cada registro se captura o consulta en una ventana emergente.
 // El SGC puede ajustar cualquier registro no dictaminado y aceptar la matriz aquí mismo (genera los planes de mejora).
 import React, { useEffect, useRef, useState } from 'react';
 import { Plus, Send, CheckCircle2, Trash2, MessageSquareWarning, ShieldAlert, Lightbulb, Pencil, Eye, History } from 'lucide-react';
@@ -20,6 +20,7 @@ export default function MatrizArea({ area, direccion, anio, riesgos, setRiesgos,
   const toast = useToast();
   const { confirmar: pedirConfirmacion, props: propsDialogos } = useDialogos();
   const [abierto, setAbierto] = useState(null);
+  const [verTipo, setVerTipo] = useState('TODOS');
   const [borrador, setBorrador] = useState(null); // registro nuevo: no entra a la matriz hasta que se captura algo
   const [confirmar, setConfirmar] = useState(null); // 'enviar' | 'aceptar'
   const [aceptando, setAceptando] = useState(false);
@@ -138,7 +139,9 @@ export default function MatrizArea({ area, direccion, anio, riesgos, setRiesgos,
     toast.success(`Matriz aceptada. ${nuevos.length} plan(es) de mejora generados; su avance se ve en Seguimiento.`);
   };
 
-  const grupos = [['Riesgo', 'Riesgos', 'bg-rose-700', 'border-rose-200'], ['Oportunidad', 'Oportunidades', 'bg-emerald-700', 'border-emerald-200']];
+  // Una sola lista: riesgos primero y, dentro de cada tipo, del nivel más alto al más bajo.
+  const visiblesTabla = items.filter((r) => verTipo === 'TODOS' || r.tipo === verTipo)
+    .sort((a, b) => (a.tipo === b.tipo ? puntaje(b) - puntaje(a) : a.tipo === 'Riesgo' ? -1 : 1));
   const enVentana = (borrador && abierto === borrador.id ? borrador : items.find((r) => r.id === abierto)) || null;
   const ajusteConPM = enVentana?.pm_id && editableRegistro(enVentana);
 
@@ -212,53 +215,67 @@ export default function MatrizArea({ area, direccion, anio, riesgos, setRiesgos,
         </div>
       )}
 
-      {grupos.map(([tipo, titulo, colorTitulo, colorBorde]) => {
-        const lista = items.filter((r) => r.tipo === tipo).sort((a, b) => puntaje(b) - puntaje(a));
-        if (!lista.length) return null;
-        return (
-          <section key={tipo} className={`bg-white rounded-xl border ${colorBorde} overflow-hidden`}>
-            <h4 className={`px-4 py-2 text-sm font-extrabold text-white ${colorTitulo}`}>{titulo} ({lista.length})</h4>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <caption className="sr-only">{titulo} de {area}, {anio}</caption>
-                <thead className="bg-slate-100 text-slate-700 text-left text-xs uppercase tracking-wide">
-                  <tr>
-                    <th scope="col" className="px-3 py-2 w-20">Nivel</th>
-                    <th scope="col" className="px-3 py-2">Descripción</th>
-                    <th scope="col" className="px-3 py-2">Proceso</th>
-                    <th scope="col" className="px-3 py-2">Tratamiento y plan</th>
-                    <th scope="col" className="px-3 py-2">Situación</th>
-                    <th scope="col" className="px-3 py-2 text-right">Acción</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 align-top">
-                  {lista.map((r) => {
-                    const nivel = nivelDe(r);
-                    const falta = editableRegistro(r) && faltante(r);
-                    return (
-                      <tr key={r.id} className="hover:bg-slate-50">
-                        <td className="px-3 py-2.5"><span className={`inline-block w-16 text-center px-1.5 py-0.5 rounded-md font-black border ${nivel ? nivel.suave : 'bg-white text-slate-600 border-slate-200'}`}>{puntaje(r) || '—'}<span className="block text-[11px] font-bold">{nivel?.nivel || 'Sin evaluar'}</span></span></td>
-                        <td className="px-3 py-2.5 text-slate-900 font-medium min-w-[14rem]">{r.descripcion || <span className="text-slate-400 font-normal">Sin descripción</span>}</td>
-                        <td className="px-3 py-2.5 text-slate-700">{r.proceso || '—'}</td>
-                        <td className="px-3 py-2.5 text-slate-700">{r.tratamiento || '—'}
-                          <span className="block text-xs text-slate-500">{r.pm_folio ? <span className="font-mono font-bold text-sky-700">{r.pm_folio}</span> : (r.plan || []).length ? `${r.plan.length} actividad(es) planteadas` : 'Sin plan'}</span></td>
-                        <td className="px-3 py-2.5">{falta
-                          ? <span className="text-xs font-semibold text-amber-700">Pendiente: {falta}</span>
-                          : <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-bold border ${ESTADOS_RIESGO[r.estado || 'IDENTIFICADO']?.color || ''}`}>{ESTADOS_RIESGO[r.estado || 'IDENTIFICADO']?.label || r.estado}</span>}</td>
-                        <td className="px-3 py-2.5 text-right">
-                          <button type="button" onClick={() => setAbierto(r.id)} aria-haspopup="dialog" className="px-3 py-1.5 rounded-md text-xs font-bold text-white bg-marca-azul-oscuro hover:opacity-90 inline-flex items-center gap-1 whitespace-nowrap">
-                            {editableRegistro(r) ? <><Pencil size={13} /> {r.pm_id || estado !== 'BORRADOR' ? 'Ajustar' : 'Capturar'}</> : <><Eye size={13} /> Ver</>}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        );
-      })}
+      {items.length > 0 && (
+        <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 border-b border-slate-200 bg-slate-50">
+            {[['TODOS', 'Todos', items.length], ['Riesgo', 'Riesgos', items.filter((r) => r.tipo === 'Riesgo').length],
+              ['Oportunidad', 'Oportunidades', items.filter((r) => r.tipo === 'Oportunidad').length]].map(([id, texto, n]) => (
+              <button key={id} type="button" aria-pressed={verTipo === id} onClick={() => setVerTipo(id)}
+                className={`px-3 py-1.5 rounded-full border text-xs font-bold ${verTipo === id ? 'bg-marca-azul-oscuro text-white border-marca-azul-oscuro' : 'bg-white text-slate-700 border-slate-300 hover:border-marca-azul'}`}>
+                {texto} <span className={verTipo === id ? 'text-white/80' : 'text-slate-500'}>{n}</span>
+              </button>
+            ))}
+            <span className="ml-auto text-xs text-slate-500">Clic en un renglón para {editable ? 'desarrollarlo' : 'ver el detalle'}.</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <caption className="sr-only">Riesgos y oportunidades de {area}, {anio}</caption>
+              <thead className="bg-slate-100 text-slate-700 text-left text-xs uppercase tracking-wide">
+                <tr>
+                  <th scope="col" className="px-3 py-2 w-10">#</th>
+                  <th scope="col" className="px-3 py-2 w-28">Tipo</th>
+                  <th scope="col" className="px-3 py-2">Descripción</th>
+                  <th scope="col" className="px-3 py-2">Proceso</th>
+                  <th scope="col" className="px-3 py-2 w-24">Nivel</th>
+                  <th scope="col" className="px-3 py-2">Tratamiento y plan</th>
+                  <th scope="col" className="px-3 py-2">Situación</th>
+                  <th scope="col" className="px-3 py-2 text-right"><span className="sr-only">Abrir</span></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 align-top">
+                {visiblesTabla.map((r, i) => {
+                  const nivel = nivelDe(r);
+                  const falta = editableRegistro(r) && faltante(r);
+                  const esR = r.tipo === 'Riesgo';
+                  return (
+                    <tr key={r.id} onClick={() => setAbierto(r.id)} className="hover:bg-sky-50/60 cursor-pointer">
+                      <td className="px-3 py-2.5 text-xs font-bold text-slate-500 tabular-nums">{i + 1}</td>
+                      <td className="px-3 py-2.5">
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border ${esR ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}`}>
+                          {esR ? <ShieldAlert size={12} /> : <Lightbulb size={12} />}{esR ? 'Riesgo' : 'Oportunidad'}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5 text-slate-900 font-medium min-w-[14rem]">{r.descripcion || <span className="text-slate-500 font-normal italic">Sin descripción</span>}</td>
+                      <td className="px-3 py-2.5 text-slate-700">{r.proceso || '—'}</td>
+                      <td className="px-3 py-2.5"><span className={`inline-block w-16 text-center px-1.5 py-0.5 rounded-md font-black border ${nivel ? nivel.suave : 'bg-white text-slate-600 border-slate-200'}`}>{puntaje(r) || '—'}<span className="block text-[11px] font-bold">{nivel?.nivel || 'Sin evaluar'}</span></span></td>
+                      <td className="px-3 py-2.5 text-slate-700">{r.tratamiento || '—'}
+                        <span className="block text-xs text-slate-500">{r.pm_folio ? <span className="font-mono font-bold text-sky-700">{r.pm_folio}</span> : (r.plan || []).length ? `${r.plan.length} actividad(es)` : 'Sin plan'}</span></td>
+                      <td className="px-3 py-2.5">{falta
+                        ? <span className="text-xs font-semibold text-amber-800">Falta: {falta}</span>
+                        : <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-bold border ${ESTADOS_RIESGO[r.estado || 'IDENTIFICADO']?.color || ''}`}>{ESTADOS_RIESGO[r.estado || 'IDENTIFICADO']?.label || r.estado}</span>}</td>
+                      <td className="px-3 py-2.5 text-right">
+                        <button type="button" onClick={(e) => { e.stopPropagation(); setAbierto(r.id); }} aria-haspopup="dialog" className="px-3 py-1.5 rounded-md text-xs font-bold text-white bg-marca-azul-oscuro hover:opacity-90 inline-flex items-center gap-1 whitespace-nowrap">
+                          {editableRegistro(r) ? <><Pencil size={13} /> {r.pm_id || estado !== 'BORRADOR' ? 'Ajustar' : 'Desarrollar'}</> : <><Eye size={13} /> Ver</>}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       {enVentana && (
         <ModalBase isOpen onClose={cerrarVentana} size="2xl" closeOnBackdrop={false} bodyClassName="p-4 sm:p-6 bg-slate-50"

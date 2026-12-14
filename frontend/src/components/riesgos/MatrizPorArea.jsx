@@ -1,7 +1,8 @@
 // Matriz por área (quien ve todas): una sola lista de unidades con buscador y filtro por situación.
-// Cada unidad se despliega y muestra su matriz (MatrizArea); cada registro se trabaja en ventana.
+// Tabla de unidades; al abrir una se ve su matriz (MatrizArea) a lo ancho, con botón para volver. Cada registro se trabaja en ventana.
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import Paginacion, { usePaginado } from '../common/Paginacion';
 import MatrizArea from './MatrizArea';
 import { ESTADOS_MATRIZ, nivelDe, faltante, idMatriz } from '../../constants/riesgos';
 import { TIPOS_UNIDAD } from '../../constants/unidades';
@@ -41,6 +42,20 @@ export default function MatrizPorArea({ areas, anio, riesgos, matrices, areaInic
   const visibles = filas.filter((f) => f.area.nombre === abierta || ((!q || sinAcentos(`${f.area.nombre} ${f.area.direccion}`).includes(q)) && pasa(f, filtro)))
     .sort((a, b) => (b.items.length > 0) - (a.items.length > 0) || a.area.nombre.localeCompare(b.area.nombre, 'es'));
 
+  const pag = usePaginado(visibles);
+  const unidad = abierta && filas.find((f) => f.area.nombre === abierta);
+  if (unidad) {
+    return (
+      <div className="space-y-3">
+        <button type="button" onClick={() => setAbierta(null)} className="inline-flex items-center gap-1 px-3 py-2 text-sm font-bold text-marca-azul-oscuro bg-white border border-slate-300 rounded-lg hover:bg-sky-50">
+          <ChevronLeft size={16} /> Todas las unidades
+        </button>
+        <MatrizArea {...propsMatriz(unidad.area)} area={unidad.area.nombre} anio={anio} matriz={unidad.m}
+          accionInicial={areaInicial === unidad.area.nombre ? accionInicial : null} onAccionHecha={onAccionHecha} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-xl p-3">
@@ -61,40 +76,48 @@ export default function MatrizPorArea({ areas, anio, riesgos, matrices, areaInic
 
       {visibles.length === 0 && <p className="text-sm text-slate-500 bg-white border border-dashed border-slate-300 rounded-xl p-8 text-center">Ninguna unidad coincide. Prueba con "Todas" o cambia la búsqueda.</p>}
 
-      <ul className="space-y-2">
-        {visibles.map((f) => {
-          const abiertaEsta = abierta === f.area.nombre;
-          return (
-            <li key={f.area.nombre} className={`bg-white rounded-xl border ${abiertaEsta ? 'border-marca-azul-oscuro/50 shadow-sm' : 'border-slate-200'}`}>
-              <button type="button" aria-expanded={abiertaEsta} onClick={() => setAbierta(abiertaEsta ? null : f.area.nombre)}
-                className="w-full flex flex-wrap items-center gap-3 px-4 py-3 text-left">
-                {abiertaEsta ? <ChevronDown size={18} className="text-marca-azul-oscuro shrink-0" /> : <ChevronRight size={18} className="text-slate-400 shrink-0" />}
-                <span className="flex-1 min-w-[12rem]">
-                  <span className="block text-sm font-extrabold text-slate-900">{f.area.nombre}</span>
-                  <span className="block text-xs text-slate-500">
-                    <span className="font-bold text-marca-azul-oscuro">{TIPOS_UNIDAD[f.area.tipo] || 'Área'}</span>
-                    {f.area.tipo !== 'direccion' && ` · ${String(f.area.direccion || '').replace(/^Dir\.\s*/, 'Dirección ')}`}
-                  </span>
-                </span>
-                <span className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
-                  {f.items.length > 0 && <span className="text-slate-600 font-semibold">{f.riesgos} riesgo(s) · {f.oportunidades} oportunidad(es)</span>}
-                  {f.altos > 0 && <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white">{f.altos} alto(s)</span>}
-                  {f.incompletos > 0 && <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">{f.incompletos} por completar</span>}
-                  {f.estado
-                    ? <span className={`px-2 py-0.5 rounded-full border ${ESTADOS_MATRIZ[f.estado].color}`}>{ESTADOS_MATRIZ[f.estado].label}</span>
-                    : <span className="px-2 py-0.5 rounded-full border border-slate-200 text-slate-500">Sin iniciar</span>}
-                </span>
-              </button>
-              {abiertaEsta && (
-                <div className="border-t border-slate-100 p-3 sm:p-4 bg-slate-50/50 rounded-b-xl">
-                  <MatrizArea {...propsMatriz(f.area)} area={f.area.nombre} anio={anio} matriz={f.m}
-                    accionInicial={areaInicial === f.area.nombre ? accionInicial : null} onAccionHecha={onAccionHecha} />
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+        <table className="w-full text-sm">
+          <caption className="sr-only">Matrices de riesgos y oportunidades por unidad, {anio}</caption>
+          <thead className="bg-slate-100 text-slate-700 text-left text-xs uppercase tracking-wide">
+            <tr>
+              <th scope="col" className="px-3 py-2">Unidad</th>
+              <th scope="col" className="px-3 py-2">Dirección</th>
+              <th scope="col" className="px-3 py-2 text-center">Riesgos</th>
+              <th scope="col" className="px-3 py-2 text-center">Oportunidades</th>
+              <th scope="col" className="px-3 py-2 text-center">Altos</th>
+              <th scope="col" className="px-3 py-2 text-center">Por completar</th>
+              <th scope="col" className="px-3 py-2">Situación</th>
+              <th scope="col" className="px-3 py-2 text-right"><span className="sr-only">Abrir</span></th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {pag.visibles.map((f) => (
+              <tr key={f.area.nombre} onClick={() => setAbierta(f.area.nombre)} className="hover:bg-sky-50/60 cursor-pointer">
+                <td className="px-3 py-2.5">
+                  <span className="block font-bold text-slate-900">{f.area.nombre}</span>
+                  <span className="block text-xs font-semibold text-marca-azul-oscuro">{TIPOS_UNIDAD[f.area.tipo] || 'Área'}</span>
+                </td>
+                <td className="px-3 py-2.5 text-slate-700">{f.area.tipo === 'direccion' ? '—' : String(f.area.direccion || '').replace(/^Dir\.\s*/, 'Dirección ')}</td>
+                <td className="px-3 py-2.5 text-center tabular-nums font-semibold">{f.riesgos || '—'}</td>
+                <td className="px-3 py-2.5 text-center tabular-nums font-semibold">{f.oportunidades || '—'}</td>
+                <td className="px-3 py-2.5 text-center">{f.altos ? <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-xs font-bold">{f.altos}</span> : '—'}</td>
+                <td className="px-3 py-2.5 text-center">{f.incompletos ? <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">{f.incompletos}</span> : '—'}</td>
+                <td className="px-3 py-2.5">{f.estado
+                  ? <span className={`px-2 py-0.5 rounded-full border text-xs font-bold whitespace-nowrap ${ESTADOS_MATRIZ[f.estado].color}`}>{ESTADOS_MATRIZ[f.estado].label}</span>
+                  : <span className="px-2 py-0.5 rounded-full border border-slate-200 text-slate-600 text-xs font-bold whitespace-nowrap">Sin iniciar</span>}</td>
+                <td className="px-3 py-2.5 text-right">
+                  <button type="button" onClick={(e) => { e.stopPropagation(); setAbierta(f.area.nombre); }}
+                    className="px-3 py-1.5 rounded-md text-xs font-bold text-white bg-marca-azul-oscuro hover:opacity-90 inline-flex items-center gap-1 whitespace-nowrap">
+                    Abrir matriz <ChevronRight size={13} />
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Paginacion pagina={pag.pagina} total={pag.total} porPagina={pag.porPagina} onCambiar={pag.setPagina} etiqueta="unidades" />
     </div>
   );
 }

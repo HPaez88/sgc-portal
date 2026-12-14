@@ -2,6 +2,11 @@
 
 > Timeline append-only. Entradas nuevas **arriba**, nunca se borra ni reordena el historial.
 
+## 2026-12-14 — Riesgos y oportunidades más fáciles de capturar
+- Matriz por área (SGC): tabla de unidades (riesgos, oportunidades, altos, por completar, situación) paginada; "Abrir matriz" la muestra a lo ancho con botón "Todas las unidades". Antes eran tarjetas desplegables con la matriz dentro.
+- Matriz del área: una sola tabla de riesgos y oportunidades (columna Tipo, filtro Todos/Riesgos/Oportunidades, riesgos primero y del nivel más alto al más bajo); todo el renglón abre el detalle para desarrollarlo.
+- Detalle: el plan de acción es una tabla (un renglón por actividad: qué, responsable, fecha, evidencia) en lugar de una tarjeta grande por actividad.
+
 ## 2026-12-11 — Evidencia en los resultados de indicadores
 - Captura del resultado mensual: botón "Subir evidencia" a un lado del valor (`EvidenciaIndicador.jsx`). Acepta PDF, PowerPoint, Excel o foto (máx. 60 MB); se guarda en el resultado como `evidencia {archivo_id, nombre, kb}`.
 - Si el resultado ya está cerrado para el área, puede agregar la evidencia que falte (no cambiarla); queda en la bitácora.

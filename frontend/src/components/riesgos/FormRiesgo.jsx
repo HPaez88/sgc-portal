@@ -232,35 +232,40 @@ export default function FormRiesgo({ valor, onChange, procesos = [], soloLectura
                   <p className="text-xs text-slate-500">Actividad, responsable y fecha son obligatorios</p>
                 </div>
                 {plan.length === 0 && <p className="p-4 text-center text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg">Agrega al menos una actividad.</p>}
-                <ol className="space-y-5">
-                  {plan.map((a, i) => (
-                    <li key={i} className="rounded-xl border-2 border-emerald-600/50 bg-white overflow-hidden shadow-md">
-                      <div className="flex items-center justify-between gap-2 px-3 py-2 bg-emerald-700 text-white">
-                        <span className="flex items-center gap-2 text-sm font-extrabold"><span className="w-7 h-7 rounded-full bg-white text-emerald-900 font-black flex items-center justify-center">{i + 1}</span> Actividad {i + 1} de {plan.length}</span>
-                        {/* Con plan de mejora ya generado no se quitan actividades: las evidencias se ligan por posición. */}
-                        {!soloLectura && !r.pm_id && (
-                          <button type="button" onClick={() => set({ plan: plan.filter((_, k) => k !== i) })} aria-label={`Quitar actividad ${i + 1}`} className="px-2 py-1 rounded-md text-xs font-bold text-white bg-white/15 hover:bg-rose-600 inline-flex items-center gap-1"><X size={14} /> Quitar</button>
-                        )}
-                      </div>
-                      <div className="p-3 space-y-3">
-                        <Campo etiqueta="Qué se va a hacer" requerido>
-                          <TextoAuto value={a.actividad} falta={pide && !a.actividad?.trim()} disabled={soloLectura} onChange={(e) => setAct(i, { actividad: e.target.value })} />
-                        </Campo>
-                        <div className="grid grid-cols-1 sm:grid-cols-[1fr_12rem] gap-3">
-                          <Campo etiqueta="Responsable (puesto)" requerido>
-                            <TextoAuto value={a.responsable} falta={pide && !a.responsable?.trim()} disabled={soloLectura} onChange={(e) => setAct(i, { responsable: e.target.value })} />
-                          </Campo>
-                          <Campo etiqueta="Fecha de término" requerido>
-                            <CampoFecha className={`${base} ${borde(pide && !a.fecha_termino_sugerida)}`} value={a.fecha_termino_sugerida || ''} disabled={soloLectura} onChange={(e) => setAct(i, { fecha_termino_sugerida: e.target.value })} />
-                          </Campo>
-                        </div>
-                        <Campo etiqueta="Evidencia esperada" ayuda="Con qué documento o registro se comprobará que se hizo.">
-                          <TextoAuto value={a.evidencia_esperada} disabled={soloLectura} onChange={(e) => setAct(i, { evidencia_esperada: e.target.value })} />
-                        </Campo>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
+                {plan.length > 0 && (
+                  <div className="overflow-x-auto rounded-lg border border-slate-200">
+                    <table className="w-full text-sm">
+                      <caption className="sr-only">Plan de acción</caption>
+                      <thead className="bg-emerald-700 text-white text-left text-xs">
+                        <tr>
+                          <th scope="col" className="px-2 py-2 w-8">#</th>
+                          <th scope="col" className="px-2 py-2 min-w-[16rem]">Qué se va a hacer <span aria-hidden="true">*</span></th>
+                          <th scope="col" className="px-2 py-2 min-w-[11rem]">Responsable (puesto) <span aria-hidden="true">*</span></th>
+                          <th scope="col" className="px-2 py-2 w-40">Fecha de término <span aria-hidden="true">*</span></th>
+                          <th scope="col" className="px-2 py-2 min-w-[12rem]">Evidencia esperada</th>
+                          {!soloLectura && !r.pm_id && <th scope="col" className="px-2 py-2 w-10"><span className="sr-only">Quitar</span></th>}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 align-top bg-white">
+                        {plan.map((a, i) => (
+                          <tr key={i}>
+                            <td className="px-2 py-2 text-xs font-black text-emerald-800">{i + 1}</td>
+                            <td className="px-2 py-2"><TextoAuto aria-label={`Actividad ${i + 1}`} value={a.actividad} falta={pide && !a.actividad?.trim()} disabled={soloLectura} onChange={(e) => setAct(i, { actividad: e.target.value })} /></td>
+                            <td className="px-2 py-2"><TextoAuto aria-label={`Responsable de la actividad ${i + 1}`} value={a.responsable} falta={pide && !a.responsable?.trim()} disabled={soloLectura} onChange={(e) => setAct(i, { responsable: e.target.value })} /></td>
+                            <td className="px-2 py-2"><CampoFecha aria-label={`Fecha de término de la actividad ${i + 1}`} className={`${base} ${borde(pide && !a.fecha_termino_sugerida)}`} value={a.fecha_termino_sugerida || ''} disabled={soloLectura} onChange={(e) => setAct(i, { fecha_termino_sugerida: e.target.value })} /></td>
+                            <td className="px-2 py-2"><TextoAuto aria-label={`Evidencia esperada de la actividad ${i + 1}`} value={a.evidencia_esperada} disabled={soloLectura} onChange={(e) => setAct(i, { evidencia_esperada: e.target.value })} /></td>
+                            {/* Con plan de mejora ya generado no se quitan actividades: las evidencias se ligan por posición. */}
+                            {!soloLectura && !r.pm_id && (
+                              <td className="px-2 py-2">
+                                <button type="button" onClick={() => set({ plan: plan.filter((_, k) => k !== i) })} aria-label={`Quitar actividad ${i + 1}`} className="p-1.5 rounded-md text-rose-700 hover:bg-rose-50"><X size={16} /></button>
+                              </td>
+                            )}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
                 {!soloLectura && (
                   <button type="button" onClick={() => set({ plan: [...plan, { actividad: '', responsable: '', fecha_termino_sugerida: '', evidencia_esperada: '' }] })}
                     className="text-sm font-bold text-marca-azul-oscuro bg-white hover:bg-sky-50 px-3 py-2 rounded-lg border border-marca-azul/40 inline-flex items-center gap-1">
