@@ -2,6 +2,7 @@
 notificaciones.py — Avisos por correo desde el servidor (Resend).
 Solo administradores y auditores; límite por usuario para que nadie dispare costos ni spam.
 """
+import json
 import os
 import time
 from collections import defaultdict, deque
@@ -110,3 +111,89 @@ def avisos_automaticos(limite: int = 300, usuario: Usuario = Depends(auth.requie
     """Lo que generó la tarea diaria (recordatorios, avisos de incumplimiento, oficios por emitir)."""
     filas = session.exec(select(AvisoAutomatico).order_by(AvisoAutomatico.fecha.desc()).limit(max(1, min(limite, 1000)))).all()
     return {"modo": os.getenv("AVISOS_MODO", "simulacion"), "arranque": os.getenv("AVISOS_ARRANQUE", ""), "avisos": [f.model_dump() for f in filas]}
+
+
+class AvisoEvidencia(BaseModel):
+    tipo: str = Field(pattern="^(AC|PM)$")
+    id: str = Field(min_length=1, max_length=40)
+    accion: str = Field(pattern="^(solicitar|atender)$")
+    nota: str = Field(default="", max_length=2000)
+
+
+@router.post("/evidencia")
+def aviso_evidencia(datos: AvisoEvidencia, request: Request, session: Session = Depends(get_session),
+                    usuario: Usuario = Depends(auth.usuario_actual)):
+    """Auditor → área ('solicitar' evidencia adicional, con nota) o área → auditor ('atender'). El servidor registra la
+    solicitud en la AC/PM y avisa por correo; los destinatarios salen del catálogo y del directorio, nunca de la petición."""
+    from datetime import datetime as _dt
+    from backend.models import BitacoraServidor, EstadoPortal
+    from backend.services import avisos_motor as motor
+    from backend.services.flujo_reglas import _sin_acceso
+    from backend.tareas.avisos_diarios import _contactos
+
+    def fila(clave):
+        return session.exec(select(EstadoPortal).where(EstadoPortal.organismo_id == usuario.organismo_id, EstadoPortal.clave == clave)).first()
+
+    def leer(clave, defecto):
+        f = fila(clave)
+        try:
+            return json.loads(f.valor) if f else defecto
+        except ValueError:
+            return defecto
+
+    clave = "sgc-acciones-correctivas" if datos.tipo == "AC" else "sgc-planes-mejora"
+    f = session.exec(select(EstadoPortal).where(EstadoPortal.organismo_id == usuario.organismo_id, EstadoPortal.clave == clave).with_for_update()).first()
+    lista = json.loads(f.valor) if f else []
+    reg = next((r for r in lista if str(r.get("id")) == datos.id), None)
+    if not reg:
+        raise HTTPException(status_code=404, detail="Registro no encontrado.")
+    areas = leer("sgc-config-areas-detalle", [])
+    sols = [x for x in (reg.get("solicitudes_evidencia") or []) if isinstance(x, dict)]
+    abierta = bool(sols) and not sols[-1].get("atendida_fecha")
+    ahora = _dt.utcnow().strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    if datos.accion == "solicitar":
+        if abierta:
+            raise HTTPException(status_code=409, detail="Ya hay una solicitud de evidencia pendiente de atender.")
+        if len(datos.nota.strip()) < 10:
+            raise HTTPException(status_code=422, detail="Escribe qué evidencia falta (mínimo 10 caracteres).")
+        nuevo = {**reg, "evidencia_solicitada": True,
+                 "solicitudes_evidencia": [*sols, {"fecha": ahora, "por": usuario.nombre, "nota": datos.nota.strip()}]}
+    else:
+        if _sin_acceso(usuario, reg, areas):
+            raise HTTPException(status_code=403, detail="Este registro pertenece a otra área.")
+        if not abierta:
+            raise HTTPException(status_code=409, detail="No hay solicitud de evidencia pendiente.")
+        nuevo = {**reg, "evidencia_solicitada": False,
+                 "solicitudes_evidencia": [*sols[:-1], {**sols[-1], "atendida_fecha": ahora, "atendida_por": usuario.nombre}]}
+    try:
+        titulo, mensaje = motor.aviso_evidencia(nuevo, datos.accion, usuario)
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    _controlar_ritmo(usuario.id)
+    f.valor = json.dumps([nuevo if r is reg else r for r in lista], ensure_ascii=False)
+    f.actualizado, f.actualizado_por = _dt.utcnow(), usuario.nombre
+    session.add(f)
+    session.add(BitacoraServidor(organismo_id=usuario.organismo_id, usuario_id=usuario.id, usuario=usuario.nombre, rol=usuario.rol, clave=clave,
+                                 modificados=1, detalle=json.dumps([{"accion": "modificado", "registro": reg.get("folio_codigo") or reg.get("folio"),
+                                                                     "campos": ["solicitudes_evidencia", "evidencia_solicitada"]}], ensure_ascii=False)))
+    session.commit()
+    # Aviso por correo (si falla, la solicitud ya quedó registrada en el portal).
+    activos = [u for u in session.exec(select(Usuario).where(Usuario.organismo_id == usuario.organismo_id)).all() if u.activo and u.email]
+    directorio = [{"email": u.email, "nombre": u.nombre} for u in activos]
+    area = reg.get("area") or reg.get("gerencia_coordinacion") or ""
+    if datos.accion == "solicitar":
+        para = motor.destinatarios_registro(nuevo, _contactos(area, areas, leer("sgc-config-direcciones-detalle", [])), directorio)
+    else:
+        auditor = str(reg.get("auditor_email") or "").lower()
+        para = [auditor] if auditor in {d["email"].lower() for d in directorio} else []
+    enviado, error = False, None
+    if para:
+        try:
+            asunto, cuerpo, texto = correo.plantilla_recordatorio(area or "SGC", titulo, mensaje, usuario.nombre, correo.url_portal(request))
+            correo.enviar(correo.limpiar_destinatarios(para), asunto, cuerpo, texto, responder_a=usuario.email)
+            enviado = True
+        except HTTPException as e:
+            error = str(e.detail)
+    else:
+        error = "No hay correo a quién avisar (revisa el catálogo de áreas o el correo del auditor en Usuarios)."
+    return {"registro": nuevo, "enviado": enviado, "destinatarios": para, "error": error}

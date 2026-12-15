@@ -244,3 +244,33 @@ def avisos_matrices(unidades: list, matrices: list, hoy: date, enviadas: set, p:
         if etapa:
             out.append({"unidad": u, "etapa": etapa, "periodo": str(anio), "fecha_limite": limite})
     return out
+
+
+# ───────── Solicitud de evidencia adicional del auditor (pedido de @human 2026-12-14)
+def aviso_evidencia(reg: dict, accion: str, usuario) -> tuple[str, str]:
+    """(título, mensaje) del correo de 'solicitar' (auditor → área) o 'atender' (área → auditor).
+    Lanza ValueError con el motivo si no corresponde. Lo escrito sale del registro guardado, no de la petición."""
+    if str(reg.get("estado")) != "REVISION_AUDITOR":
+        raise ValueError("Solo aplica mientras el auditor revisa la acción.")
+    sols = [s for s in (reg.get("solicitudes_evidencia") or []) if isinstance(s, dict)]
+    if not sols:
+        raise ValueError("No hay solicitud de evidencia registrada.")
+    ultima = sols[-1]
+    folio = reg.get("folio_codigo") or reg.get("folio") or f"#{reg.get('id')}"
+    desc = str(reg.get("descripcion_no_conformidad_final") or reg.get("descripcion_no_conformidad_original") or reg.get("titulo_mejora") or "")[:300]
+    if accion == "solicitar":
+        es_auditor = (usuario.email or "").lower() == str(reg.get("auditor_email") or "").lower() or usuario.nombre == reg.get("auditor_cierre")
+        if not (es_auditor or usuario.rol in ("Super Admin", "Admin")):
+            raise ValueError("Solo el auditor asignado o el SGC solicitan evidencia.")
+        if ultima.get("atendida_fecha"):
+            raise ValueError("La última solicitud ya fue atendida.")
+        return (f"{folio}: el auditor solicita evidencia adicional",
+                f"{ultima.get('por') or usuario.nombre}, auditor(a) de cierre de {folio} ({desc}), solicita lo siguiente:\n\n"
+                f"{ultima.get('nota') or ''}\n\nAgrega la evidencia en el portal (detalle de la acción) y presiona «Ya agregué la evidencia» para avisarle.")
+    if accion == "atender":
+        if not ultima.get("atendida_fecha"):
+            raise ValueError("Primero marca la solicitud como atendida.")
+        return (f"{folio}: el área agregó la evidencia solicitada",
+                f"{ultima.get('atendida_por') or usuario.nombre} indica que ya se agregó la evidencia que solicitaste para {folio} ({desc}).\n\n"
+                f"Tu solicitud: {ultima.get('nota') or ''}\n\nPuedes revisarla en el portal y emitir el dictamen.")
+    raise ValueError("Acción no válida.")

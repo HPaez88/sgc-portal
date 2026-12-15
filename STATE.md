@@ -16,6 +16,7 @@
 - [ ] AC#15/2025: @human revisa el encabezado del Excel (folio 8 / Auditoría Externa)
 - [ ] Sin carpeta: AVM-07 y AC#19/2026
 - [x] AC#18/2026 cerrada efectiva (dictamen de Mariana Pérez)
+- [x] AC/PM: 5 fases con fecha y quién; auditor solicita evidencia adicional con aviso al área
 - [x] Riesgos: matriz por área en tabla, matriz del área en una tabla, plan de acción en tabla
 - [x] Bitácora: cambios de estado de AC/PM automáticos + buscador en todos los campos; fechas de seguimiento con quién
 - [x] Avisos por correo: interruptor por tema (Super Admin y Gladys)

@@ -448,6 +448,9 @@ export default function AccionCorrectivaView({ accionesCorrectivas, setAccionesC
       cambios = {
         estado: 'CERRADO_EFECTIVO',
         fecha_cierre: new Date().toISOString(),
+        fecha_dictamen: new Date().toISOString(),
+        dictaminado_por: usuarioLogueado?.nombre || 'Auditor',
+        cerrado_por: usuarioLogueado?.nombre || 'Auditor',
         resultado_cierre: 'EFECTIVA',
         conclusion_eficacia: modalDictamen.conclusion.trim(),
         evidencia_objetiva_revisada: modalDictamen.evidenciaVerificada.trim()
@@ -488,6 +491,9 @@ export default function AccionCorrectivaView({ accionesCorrectivas, setAccionesC
       cambios = {
         estado: 'CERRADO_NO_EFECTIVO',
         fecha_cierre: new Date().toISOString(),
+        fecha_dictamen: new Date().toISOString(),
+        dictaminado_por: usuarioLogueado?.nombre || 'Auditor',
+        cerrado_por: usuarioLogueado?.nombre || 'Auditor',
         resultado_cierre: 'NO_EFECTIVA',
         decision_no_efectiva: modalDictamen.destino,
         accion_seguimiento_id: nueva ? nueva.id : null,

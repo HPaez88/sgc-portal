@@ -1,3 +1,4 @@
+import SolicitudEvidencia from '../common/SolicitudEvidencia';
 import { formatearFecha, parseFecha, fechaISO } from '../../constants/workflow';
 import { urlSegura } from '../../utils/urlSegura';
 import React from 'react';
@@ -39,7 +40,7 @@ export default function PlanesDetalle({
   const [previewImage, setPreviewImage] = React.useState(null);
   const esAdmin = usuarioLogueado?.rol === 'Super Admin' || usuarioLogueado?.rol === 'Admin';
   const estaCerrada = form.estado === 'CERRADO_EFECTIVO' || form.estado === 'CERRADO_NO_EFECTIVO';
-  const evidenciaCongelada = estaCerrada || ['SOLICITUD_CIERRE', 'REVISION_AUDITOR'].includes(form.estado);
+  const evidenciaCongelada = estaCerrada || (['SOLICITUD_CIERRE', 'REVISION_AUDITOR'].includes(form.estado) && !form.evidencia_solicitada);
 
   const [modalReplanteo, setModalReplanteo] = React.useState({
     show: false,
@@ -793,17 +794,23 @@ export default function PlanesDetalle({
       )}
 
       {/* ═══════════════ SEGUIMIENTO / FECHAS ═══════════════ */}
+      <SolicitudEvidencia tipo="PM" form={form} setForm={setForm} usuarioLogueado={usuarioLogueado} />
+
       <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
         <h3 className="font-bold text-[#002855] mb-4 flex items-center gap-2">
           <span className="text-xl">📅</span> Seguimiento y Fechas
         </h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           {[
             { t: 'APERTURA', f: form.fecha_apertura || form.fecha_envio_sgc, q: form.aprobado_por_sgc && `Aprobó: ${form.aprobado_por_sgc}` },
             { t: 'SOLICITUD DE CIERRE', f: form.fecha_solicitud_cierre, q: form.solicitante_cierre && `Solicitó: ${form.solicitante_cierre}` },
-            { t: 'REVISIÓN DEL AUDITOR', f: form.fecha_asignacion_auditor,
+            { t: 'ASIGNACIÓN DE AUDITOR', f: form.fecha_asignacion_auditor,
               q: form.auditor_cierre && `Auditor: ${form.auditor_cierre}${form.auditor_asignado_por ? ` · asignó: ${form.auditor_asignado_por}` : ''}` },
-            { t: 'CIERRE', f: form.fecha_cierre, q: form.resultado_cierre && (form.resultado_cierre === 'EFECTIVA' ? 'Efectiva' : 'No efectiva') },
+            { t: 'REVISIÓN DEL AUDITOR', f: form.fecha_dictamen || form.fecha_cierre,
+              q: form.resultado_cierre
+                ? `Dictaminó: ${form.dictaminado_por || form.auditor_cierre || '-'} · ${form.resultado_cierre === 'EFECTIVA' ? 'efectiva' : 'no efectiva'}`
+                : form.estado === 'REVISION_AUDITOR' ? `En revisión${(form.solicitudes_evidencia || []).length ? ` · ${form.solicitudes_evidencia.length} solicitud(es) de evidencia` : ''}` : '' },
+            { t: 'CIERRE', f: form.fecha_cierre, q: form.fecha_cierre && `Cerró: ${form.cerrado_por || form.dictaminado_por || form.auditor_cierre || '-'}` },
           ].map(({ t, f, q }) => (
             <div key={t} className="text-center p-3 bg-slate-50 rounded-lg border border-slate-200">
               <p className="text-xs font-bold text-slate-500 mb-1">{t}</p>

@@ -1,3 +1,4 @@
+import pytest
 """Motor de avisos: qué acciones e indicadores tocan cada día."""
 from datetime import date
 
@@ -129,3 +130,21 @@ def test_avisos_de_matriz_solo_a_unidades_que_no_la_enviaron():
     assert m.avisos_matrices(unidades, [], date(2027, 3, 10), set(), p) == []
     # un periodo que terminó antes del arranque de los avisos no entra
     assert m.avisos_matrices(unidades, [], date(2027, 1, 4), set(), p, arranque=date(2027, 3, 5)) == []
+
+
+def test_aviso_evidencia_solicitar_y_atender():
+    from types import SimpleNamespace as U
+    auditor = U(email="aud@x.mx", nombre="Irasema", rol="Auditor")
+    area = U(email="area@x.mx", nombre="Erika", rol="Encargado")
+    reg = {"estado": "REVISION_AUDITOR", "folio_codigo": "AC#20/2026", "auditor_email": "AUD@x.mx", "auditor_cierre": "Irasema",
+           "solicitudes_evidencia": [{"fecha": "2026-12-14", "por": "Irasema", "nota": "Falta la lista de asistencia"}]}
+    titulo, msg = m.aviso_evidencia(reg, "solicitar", auditor)
+    assert "AC#20/2026" in titulo and "Falta la lista de asistencia" in msg
+    with pytest.raises(ValueError):
+        m.aviso_evidencia(reg, "solicitar", area)          # el área no solicita
+    with pytest.raises(ValueError):
+        m.aviso_evidencia(reg, "atender", area)            # aún no la marca atendida
+    reg["solicitudes_evidencia"][0].update(atendida_fecha="2026-12-15", atendida_por="Erika")
+    assert "Erika" in m.aviso_evidencia(reg, "atender", area)[1]
+    with pytest.raises(ValueError):
+        m.aviso_evidencia({**reg, "estado": "EN_SEGUIMIENTO"}, "atender", area)
