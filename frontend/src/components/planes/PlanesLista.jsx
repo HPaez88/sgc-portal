@@ -1,3 +1,4 @@
+import { areaFiltroInicial } from '../../constants/areas';
 import React, { useState } from 'react';
 import { Search, SlidersHorizontal, RotateCcw, ChevronRight, Eye } from 'lucide-react';
 import { FILTROS_ESTADO, cumpleFiltroEstado, getVencimiento, can } from '../../constants';
@@ -18,7 +19,8 @@ export default function PlanesLista({
   getEstadoColor,
   getEstadoLabel
 }) {
-  const [filtroArea, setFiltroArea] = useState('');
+  // Cada quien entra viendo su área (auditores incluidos); el SGC entra con todas.
+  const [filtroArea, setFiltroArea] = useState(() => areaFiltroInicial(usuarioLogueado));
   // Por defecto solo abiertas; las cerradas se consultan con el filtro de estado.
   const [filtroEstado, setFiltroEstado] = useState('GRUPO_ABIERTOS');
   const [filtroTexto, setFiltroTexto] = useState('');
@@ -26,7 +28,7 @@ export default function PlanesLista({
   const [mostrarFiltrosMobile, setMostrarFiltrosMobile] = useState(false);
 
   // Obtener áreas únicas
-  const areas = [...new Set(planesMejora.map(pm => pm.area || pm.gerencia_coordinacion).filter(Boolean))].sort();
+  const areas = [...new Set([...planesMejora.map(pm => pm.area || pm.gerencia_coordinacion), filtroArea].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
   
   // Filtrar planes (estado canónico + búsqueda + vencimiento)
   const [pestana, setPestana] = useState('control');
@@ -230,6 +232,11 @@ export default function PlanesLista({
         <div className="text-center py-10 text-slate-500 bg-white rounded-xl border border-slate-200 p-6">
           <p className="text-3xl mb-2 opacity-50">📭</p>
           <p className="text-xs font-bold text-slate-700">No hay planes de mejora con los filtros seleccionados</p>
+          {filtroArea && (
+            <button type="button" onClick={() => setFiltroArea('')} className="mt-3 px-3 py-1.5 text-xs font-bold text-sky-800 bg-sky-50 border border-sky-300 rounded-lg hover:bg-sky-100">
+              Ver todas las áreas (ahora: {filtroArea})
+            </button>
+          )}
         </div>
       ) : (
         <>

@@ -215,3 +215,12 @@ export function contactoResponsable(ind, areasDetalle = [], direccionesDetalle =
   if (dir) return conCorreos(dir.director, dir.correo, dir.encargados_sgc || []);
   return conCorreos('', '');
 }
+
+/**
+ * Área con la que se abren las listas de AC y PM: cada quien entra viendo su área (los auditores también, aunque puedan
+ * ver todas). El SGC (Super Admin y Admin) entra con todas. Luego cada quien cambia el filtro como quiera.
+ */
+export function areaFiltroInicial(usuario) {
+  if (!usuario || ['Super Admin', 'Admin'].includes(usuario.rol)) return '';
+  return usuario.area || '';
+}

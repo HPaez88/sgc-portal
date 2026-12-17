@@ -54,3 +54,14 @@ describe('contactoResponsable', () => {
     expect(contactoResponsable({ area: 'Transparencia', direccion: 'Jurídico' }, areas, dirs)).toMatchObject({ titular: 'Lic. R', correos: ['jur@x.mx'] });
   });
 });
+
+describe('areaFiltroInicial', () => {
+  it('auditor y encargado entran con su área; el SGC con todas', async () => {
+    const { areaFiltroInicial } = await import('../areas');
+    expect(areaFiltroInicial({ rol: 'Auditor', area: 'Recursos Humanos' })).toBe('Recursos Humanos');
+    expect(areaFiltroInicial({ rol: 'Encargado', area: 'Plantas' })).toBe('Plantas');
+    expect(areaFiltroInicial({ rol: 'Admin', area: 'Sistema de Gestión de Calidad' })).toBe('');
+    expect(areaFiltroInicial({ rol: 'Auditor' })).toBe('');
+    expect(areaFiltroInicial(null)).toBe('');
+  });
+});

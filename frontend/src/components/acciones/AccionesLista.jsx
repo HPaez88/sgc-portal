@@ -1,3 +1,4 @@
+import { areaFiltroInicial } from '../../constants/areas';
 import React, { useEffect, useState } from 'react';
 import { Search, SlidersHorizontal, RotateCcw, ChevronRight, Eye, Mail, CalendarClock } from 'lucide-react';
 import { ORIGENES_AC, FILTROS_ESTADO, cumpleFiltroEstado, getVencimiento, can } from '../../constants';
@@ -46,6 +47,8 @@ export default function AccionesLista({
   // Por defecto solo abiertas; las cerradas se consultan con el filtro de estado.
   const [filtroEstado, setFiltroEstado] = useState('GRUPO_ABIERTOS');
   const [filtroOrigen, setFiltroOrigen] = useState('');
+  // Cada quien entra viendo su área (auditores incluidos); el SGC entra con todas.
+  const [filtroArea, setFiltroArea] = useState(() => areaFiltroInicial(usuarioLogueado));
   const [filtroTexto, setFiltroTexto] = useState('');
   const [filtroVencimiento, setFiltroVencimiento] = useState('');
   const [mostrarFiltrosMobile, setMostrarFiltrosMobile] = useState(false);
@@ -72,6 +75,8 @@ export default function AccionesLista({
   };
   const esAdmin = puedeMandarCorreo(usuarioLogueado);
 
+  const areasFiltro = [...new Set([...accionesCorrectivas.map((ac) => ac.area), filtroArea].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+
   // Obtener años únicos de las acciones
   const aniosRaw = accionesCorrectivas.map(ac => ac.fecha_creacion_borrador ? new Date(ac.fecha_creacion_borrador).getFullYear() : null).filter(Boolean);
   const años = [...new Set(aniosRaw)].sort((a,b) => b - a);
@@ -87,6 +92,7 @@ export default function AccionesLista({
     if (filtroAnio && anioAC !== parseInt(filtroAnio)) return false;
     if (!cumpleFiltroEstado(ac.estado, filtroEstado)) return false;
     if (filtroOrigen && ac.origen !== filtroOrigen) return false;
+    if (filtroArea && ac.area !== filtroArea) return false;
 
     if (filtroVencimiento) {
       const nivel = getVencimiento(ac).nivel;
@@ -170,7 +176,7 @@ export default function AccionesLista({
     setStep(1);
   };
 
-  const filtrosActivosCount = [filtroAnio, filtroEstado !== 'GRUPO_ABIERTOS' && filtroEstado, filtroOrigen, filtroVencimiento].filter(Boolean).length;
+  const filtrosActivosCount = [filtroAnio, filtroEstado !== 'GRUPO_ABIERTOS' && filtroEstado, filtroOrigen, filtroVencimiento, filtroArea].filter(Boolean).length;
 
   const pag = usePaginado(accionesFiltradas);
   return (
@@ -249,6 +255,14 @@ export default function AccionesLista({
 
         {mostrarFiltrosMobile && (
           <div className="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs animate-fade-in-down">
+            <div className="col-span-2">
+              <label className="block text-[10px] font-bold text-slate-500 mb-0.5">ÁREA</label>
+              <select value={filtroArea} onChange={(e) => setFiltroArea(e.target.value)}
+                className="w-full border border-slate-200 bg-slate-50 rounded-md p-1.5 text-xs">
+                <option value="">Todas</option>
+                {areasFiltro.map((a) => <option key={a} value={a}>{a}</option>)}
+              </select>
+            </div>
             <div>
               <label className="block text-[10px] font-bold text-slate-500 mb-0.5">AÑO</label>
               <select value={filtroAnio} onChange={(e) => setFiltroAnio(e.target.value)}
@@ -286,7 +300,7 @@ export default function AccionesLista({
             {filtrosActivosCount > 0 && (
               <div className="col-span-2 pt-1 flex justify-end">
                 <button
-                  onClick={() => { setFiltroAnio(''); setFiltroEstado('GRUPO_ABIERTOS'); setFiltroOrigen(''); setFiltroTexto(''); setFiltroVencimiento(''); }}
+                  onClick={() => { setFiltroAnio(''); setFiltroEstado('GRUPO_ABIERTOS'); setFiltroOrigen(''); setFiltroTexto(''); setFiltroVencimiento(''); setFiltroArea(''); }}
                   className="text-[11px] font-bold text-rose-600 flex items-center gap-1 hover:underline"
                 >
                   <RotateCcw size={11} /> Limpiar todos los filtros
@@ -309,6 +323,14 @@ export default function AccionesLista({
               placeholder="Folio, área, proceso o descripción..."
               className="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-1.5 text-xs focus:ring-1 focus:ring-sky-500 focus:bg-white outline-none transition-all"
             />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold text-slate-500 mb-1">ÁREA</label>
+            <select value={filtroArea} onChange={(e) => setFiltroArea(e.target.value)}
+              className="border border-slate-200 bg-slate-50 rounded-lg px-2.5 py-1.5 text-xs outline-none max-w-[14rem]">
+              <option value="">Todas</option>
+              {areasFiltro.map((a) => <option key={a} value={a}>{a}</option>)}
+            </select>
           </div>
           <div>
             <label className="block text-[11px] font-bold text-slate-500 mb-1">AÑO</label>
@@ -346,7 +368,7 @@ export default function AccionesLista({
           </div>
           {filtrosActivosCount > 0 && (
             <div>
-              <button onClick={() => { setFiltroAnio(''); setFiltroEstado('GRUPO_ABIERTOS'); setFiltroOrigen(''); setFiltroTexto(''); setFiltroVencimiento(''); }}
+              <button onClick={() => { setFiltroAnio(''); setFiltroEstado('GRUPO_ABIERTOS'); setFiltroOrigen(''); setFiltroTexto(''); setFiltroVencimiento(''); setFiltroArea(''); }}
                 className="px-3 py-1.5 text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors">
                 Limpiar
               </button>
@@ -364,6 +386,11 @@ export default function AccionesLista({
         <div className="text-center py-10 text-slate-500 bg-white rounded-xl border border-slate-200 p-6">
           <p className="text-3xl mb-2 opacity-50">📭</p>
           <p className="text-xs font-bold text-slate-700">No hay acciones correctivas con los filtros seleccionados</p>
+          {filtroArea && (
+            <button type="button" onClick={() => setFiltroArea('')} className="mt-3 px-3 py-1.5 text-xs font-bold text-sky-800 bg-sky-50 border border-sky-300 rounded-lg hover:bg-sky-100">
+              Ver todas las áreas (ahora: {filtroArea})
+            </button>
+          )}
         </div>
       ) : (
         <>

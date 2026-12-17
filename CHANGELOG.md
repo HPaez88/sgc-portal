@@ -2,6 +2,10 @@
 
 > Timeline append-only. Entradas nuevas **arriba**, nunca se borra ni reordena el historial.
 
+## 2026-12-17 — Listas de AC y PM abren con el área del usuario
+- Acciones correctivas: nuevo filtro de Área (Mejoras ya lo tenía).
+- Ambas listas abren filtradas al área del usuario (auditores y encargados); el SGC (Super Admin y Admin) abre con todas. Se cambia o limpia el filtro cuando se quiera; si el área no tiene registros, un botón lleva a "todas las áreas". `areaFiltroInicial` en `constants/areas.js` (prueba).
+
 ## 2026-12-14 — Fases de AC/PM con fecha y responsable; evidencia adicional pedida por el auditor
 - "Seguimiento y fechas" (AC y PM) con 5 fases: Apertura (aprobó) · Solicitud de cierre (solicitó) · Asignación de auditor (auditor y quién asignó) · Revisión del auditor (quién dictaminó y resultado, o "en revisión" con solicitudes) · Cierre (quién cerró). El dictamen ahora guarda `fecha_dictamen`, `dictaminado_por` y `cerrado_por`.
 - Evidencia adicional: en revisión, el auditor asignado (o el SGC) escribe qué falta; el servidor lo registra en la AC/PM (`solicitudes_evidencia`) y avisa por correo al responsable del área, quien le ayuda y el equipo (destinatarios calculados en el servidor). Mientras está pendiente, el área puede agregar evidencia; con «Ya agregué la evidencia» se avisa al auditor. Todo queda en la bitácora. `POST /api/v1/notificaciones/evidencia`, lógica en `avisos_motor.aviso_evidencia` (prueba).
